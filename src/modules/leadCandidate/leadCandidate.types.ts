@@ -52,7 +52,7 @@ export interface DiscoveredLeadCandidateInput {
 
 export interface LeadCandidateEnrichmentInput {
   enrichmentStatus: 'completed' | 'failed';
-  qualificationStatus?: 'qualified' | 'rejected';
+  qualificationStatus?: LeadCandidateQualificationStatus;
   profile?: LeadCandidate['profile'];
   geography?: LeadCandidate['geography'];
   pugQualification?: LeadCandidate['pugQualification'];

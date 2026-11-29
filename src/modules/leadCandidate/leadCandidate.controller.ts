@@ -22,7 +22,7 @@ export const saveEnrichment = catchAsync(async (req: Request, res: Response) => 
   const { enrichmentStatus, qualificationStatus, profile, geography, pugQualification } = req.body;
 
   const validEnrichmentStatuses: LeadCandidateEnrichmentStatus[] = ['completed', 'failed'];
-  const validQualificationStatuses: LeadCandidateQualificationStatus[] = ['qualified', 'rejected'];
+  const validQualificationStatuses: LeadCandidateQualificationStatus[] = ['pending', 'qualified', 'rejected'];
 
   if (!validEnrichmentStatuses.includes(enrichmentStatus)) {
     return res.status(400).json({ message: 'enrichmentStatus must be completed or failed' });
@@ -31,7 +31,7 @@ export const saveEnrichment = catchAsync(async (req: Request, res: Response) => 
     qualificationStatus !== undefined &&
     !validQualificationStatuses.includes(qualificationStatus)
   ) {
-    return res.status(400).json({ message: 'qualificationStatus must be qualified or rejected' });
+    return res.status(400).json({ message: 'qualificationStatus must be pending, qualified or rejected' });
   }
 
   const candidate = await leadCandidateService.saveLeadCandidateEnrichment(id, {
