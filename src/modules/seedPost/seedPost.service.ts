@@ -185,8 +185,7 @@ export const evaluateAndSyncSeedPosts = async (
 
       const isHot =
         existing.manuallyHot === true ||
-        absoluteGrowth >= SEED_POST_HOT_THRESHOLDS.MIN_NEW_COMMENTS ||
-        relativeGrowthPercent >= SEED_POST_HOT_THRESHOLDS.MIN_GROWTH_PERCENT;
+        absoluteGrowth >= SEED_POST_HOT_THRESHOLDS.MIN_NEW_COMMENTS;
 
       const updateDoc: Partial<SeedPost> = {
         currentCommentCount: incomingCount,

@@ -9,8 +9,7 @@ export type SeedPostLane = 'fresh' | 'hot' | null;
  * Kept in one place to easily migrate to PlatformSettings later.
  */
 export const SEED_POST_HOT_THRESHOLDS = {
-  MIN_NEW_COMMENTS: 50,
-  MIN_GROWTH_PERCENT: 50,
+  MIN_NEW_COMMENTS: 20,
 } as const;
 
 export interface SeedPost {
