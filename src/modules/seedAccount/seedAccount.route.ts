@@ -4,6 +4,7 @@ import { verifyInternalApiKey } from '../../middleware/internalAuth.middleware';
 import {
   getSeedAccounts,
   getSeedAccountById,
+  getSeedYield,
   createSeedAccount,
   updateSeedAccount,
   deleteSeedAccount,
@@ -15,6 +16,8 @@ const router = Router();
 
 // Public / Authenticated Team Endpoints
 router.get('/', verifyFirebaseToken, getSeedAccounts);
+// Must be registered before '/:id' so 'yield' is not treated as an id.
+router.get('/yield', verifyFirebaseToken, getSeedYield);
 router.get('/:id', verifyFirebaseToken, getSeedAccountById);
 router.post('/', verifyFirebaseToken, createSeedAccount);
 router.patch('/:id', verifyFirebaseToken, updateSeedAccount);

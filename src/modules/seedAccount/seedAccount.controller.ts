@@ -37,6 +37,18 @@ export const getSeedAccounts = catchAsync(async (req: Request, res: Response) =>
   });
 });
 
+export const getSeedYield = catchAsync(async (req: Request, res: Response) => {
+  const { uid } = req.user!;
+  if (!uid) return res.status(401).json({ message: 'Unauthorized' });
+
+  const adminUser = await checkAdminUser(uid);
+  if (!adminUser) {
+    return res.status(403).json({ message: 'Forbidden: Admin only' });
+  }
+
+  return res.status(200).json(await seedService.getSeedYield());
+});
+
 export const getSeedAccountById = catchAsync(async (req: Request, res: Response) => {
   const { uid } = req.user!;
   if (!uid) return res.status(401).json({ message: 'Unauthorized' });

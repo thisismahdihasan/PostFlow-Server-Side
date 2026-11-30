@@ -85,3 +85,30 @@ export interface UpdateSeedStatusInput {
   status?: SeedAccountStatus;
   enabled?: boolean;
 }
+
+export type SeedYieldVerdict = 'Not enough data' | 'Good' | 'Watch' | 'Review seed';
+
+export interface SeedYieldCounts {
+  checked: number;
+  us: number;
+  usPercent: number | null; // unrounded; null when checked is 0
+  missingGeography: number;
+}
+
+export interface SeedYieldRow extends SeedYieldCounts {
+  seedAccountId: string;
+  username: string;
+  status: SeedAccountStatus;
+  enabled: boolean;
+  verdict: SeedYieldVerdict;
+}
+
+export interface SeedYieldOrphan extends SeedYieldCounts {
+  seedAccountId: string;
+}
+
+export interface SeedYieldResponse {
+  basis: 'lifetime-current-state';
+  seeds: SeedYieldRow[];
+  orphanAttributions: SeedYieldOrphan[];
+}

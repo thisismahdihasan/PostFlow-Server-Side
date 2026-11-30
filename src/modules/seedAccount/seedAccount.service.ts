@@ -7,6 +7,9 @@ import {
   IngestCandidateResult,
   DiscoverySourceEvidence,
   ActiveSeedDto,
+  SeedYieldCounts,
+  SeedYieldVerdict,
+  SeedYieldResponse,
 } from './seedAccount.types';
 import { normalizeInstagramUsername, normalizeDiscoverySignal } from './seedAccount.helper';
 
@@ -403,4 +406,84 @@ export const deleteSeedAccount = async (
 
   await collection.deleteOne({ _id: new ObjectId(id) });
   return { deleted: true, username: existing.username };
+};
+
+// Provisional reporting suggestions, not business rules; nothing acts on them automatically.
+const MIN_CHECKED_FOR_VERDICT = 50;
+const GOOD_US_PERCENT = 15;
+const WATCH_US_PERCENT = 10;
+
+export const getSeedYieldVerdict = (checked: number, usPercent: number | null): SeedYieldVerdict => {
+  if (checked < MIN_CHECKED_FOR_VERDICT || usPercent === null) return 'Not enough data';
+  if (usPercent >= GOOD_US_PERCENT) return 'Good';
+  if (usPercent >= WATCH_US_PERCENT) return 'Watch';
+  return 'Review seed';
+};
+
+/**
+ * Read-only lifetime/current-state US yield per seed, from existing leadCandidates.
+ * A candidate counts once per distinct seed ID it is attributed to (and once for each seed).
+ * Only enrichmentStatus === 'completed' candidates are "checked".
+ */
+export const getSeedYield = async (): Promise<SeedYieldResponse> => {
+  const db = getDB();
+  const [seeds, candidates] = await Promise.all([
+    getCollection()
+      .find({}, { projection: { username: 1, status: 1, enabled: 1 } })
+      .sort({ createdAt: -1 })
+      .toArray(),
+    db
+      .collection('leadCandidates')
+      .find(
+        { enrichmentStatus: 'completed' },
+        { projection: { sourceSeedAccountIds: 1, 'geography.isTargetGeography': 1 } }
+      )
+      .toArray(),
+  ]);
+
+  const tallies = new Map<string, { checked: number; us: number; missingGeography: number }>();
+  for (const candidate of candidates) {
+    const ids = Array.isArray(candidate.sourceSeedAccountIds)
+      ? new Set(candidate.sourceSeedAccountIds.filter((id: unknown) => typeof id === 'string' && id))
+      : new Set<string>();
+    const flag = candidate.geography?.isTargetGeography;
+
+    for (const id of ids) {
+      const tally = tallies.get(id) ?? { checked: 0, us: 0, missingGeography: 0 };
+      tally.checked++;
+      if (flag === true) tally.us++;
+      else if (typeof flag !== 'boolean') tally.missingGeography++;
+      tallies.set(id, tally);
+    }
+  }
+
+  const toCounts = (id: string): SeedYieldCounts => {
+    const { checked, us, missingGeography } = tallies.get(id) ?? {
+      checked: 0,
+      us: 0,
+      missingGeography: 0,
+    };
+    return { checked, us, usPercent: checked > 0 ? (us / checked) * 100 : null, missingGeography };
+  };
+
+  const knownIds = new Set(seeds.map((seed) => seed._id!.toString()));
+
+  return {
+    basis: 'lifetime-current-state',
+    seeds: seeds.map((seed) => {
+      const seedAccountId = seed._id!.toString();
+      const counts = toCounts(seedAccountId);
+      return {
+        seedAccountId,
+        username: seed.username,
+        status: seed.status,
+        enabled: seed.enabled,
+        ...counts,
+        verdict: getSeedYieldVerdict(counts.checked, counts.usPercent),
+      };
+    }),
+    orphanAttributions: Array.from(tallies.keys())
+      .filter((id) => !knownIds.has(id))
+      .map((id) => ({ seedAccountId: id, ...toCounts(id) })),
+  };
 };
