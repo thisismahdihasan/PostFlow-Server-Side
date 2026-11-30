@@ -120,9 +120,6 @@ export const discoverLeadCandidates = async (
         username,
         lastSeenAt: now,
         updatedAt: now,
-        sourceSeedAccountIds: Array.from(
-          new Set([...existing.sourceSeedAccountIds, ...sourceSeedAccountIds])
-        ),
       };
 
       if (instagramUserId) updateDoc.instagramUserId = instagramUserId;
@@ -137,12 +134,20 @@ export const discoverLeadCandidates = async (
         { _id: existing._id },
         {
           $set: updateDoc,
+          // Atomic set union: concurrent writers cannot drop each other's IDs,
+          // and legacy documents without the array get it created.
+          ...(sourceSeedAccountIds.length > 0
+            ? { $addToSet: { sourceSeedAccountIds: { $each: sourceSeedAccountIds } } }
+            : {}),
         }
       );
 
       const updatedCandidate: LeadCandidate = {
         ...existing,
         ...updateDoc,
+        sourceSeedAccountIds: Array.from(
+          new Set([...(existing.sourceSeedAccountIds || []), ...sourceSeedAccountIds])
+        ),
       };
 
       updatedCount++;
