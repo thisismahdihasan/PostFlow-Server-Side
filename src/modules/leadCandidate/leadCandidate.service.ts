@@ -201,6 +201,24 @@ export const saveLeadCandidateEnrichment = async (
   if (input.geography !== undefined) updateDoc.geography = input.geography;
   if (input.pugQualification !== undefined) updateDoc.pugQualification = input.pugQualification;
 
+  if (input.enrichmentStatus === 'failed') {
+    // Evaluate against the stored document atomically, preserving every field on a protected no-op.
+    for (const [field, value] of Object.entries(updateDoc)) {
+      updateDoc[field] = {
+        $cond: [
+          {
+            $and: [
+              { $eq: ['$enrichmentStatus', 'completed'] },
+              { $eq: ['$qualificationStatus', 'qualified'] },
+            ],
+          },
+          `$${field}`,
+          value,
+        ],
+      };
+    }
+  }
+
   return await collection.findOneAndUpdate(
     { _id: new ObjectId(id) },
     [{ $set: updateDoc }],
